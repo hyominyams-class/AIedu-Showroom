@@ -49,9 +49,9 @@ npm run build
 - `OPENAI_API_KEY`: 텍스트·이미지 생성 키. 브라우저에 전달하지 않습니다.
 - `SHOWROOM_SESSION_SECRET`: 32자 이상의 별도 무작위 비밀값. 방문자·입장 쿠키 서명용입니다.
 - `BLOB_READ_WRITE_TOKEN`: 비공개 Vercel Blob 저장소 키. 사용량과 생성 결과를 저장합니다.
-- 선택: `OPENAI_TEXT_MODEL`(기본 `gpt-5-mini`), `OPENAI_IMAGE_MODEL`(기본 `gpt-image-2.5-flare`).
+- 선택: `OPENAI_TEXT_MODEL`(기본 `gpt-6-luna`), `OPENAI_IMAGE_MODEL`(기본 `gpt-image-2.5-flare`).
 
-운영 환경에서는 Vercel Production·Preview에 등록한 값을 사용합니다. `.env.local`과
+운영 환경에서는 Vercel Production·Preview에 등록한 값을 사용합니다. 종료되는 GPT-5 mini·nano와 2025-08-07 스냅샷을 가리키는 예전 `OPENAI_TEXT_MODEL` 값은 `gpt-6-luna`로 자동 전환합니다. 다른 명시적 모델 설정은 유지합니다. `.env.local`과
 기존 `local.env`는 Git·배포 소스·함수 파일 추적에서 제외합니다. 로컬에서 Blob 키가
 없으면 `.showroom-data/`에 기록하며, Vercel에서 지속 저장소가 없으면 생성을 차단합니다.
 

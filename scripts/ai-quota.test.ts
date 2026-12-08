@@ -184,3 +184,48 @@ test("a second picturebook image survives a provider rate limit and retries with
     if (oldModel === undefined) delete process.env.OPENAI_IMAGE_MODEL; else process.env.OPENAI_IMAGE_MODEL = oldModel;
   }
 });
+
+test("text generation defaults to Luna and migrates legacy overrides while preserving supported overrides", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldKey = process.env.OPENAI_API_KEY;
+  const oldModel = process.env.OPENAI_TEXT_MODEL;
+  const visitor = randomUUID();
+  let expectedModel = "gpt-6-luna";
+  let outputText = "";
+  let calls = 0;
+  process.env.OPENAI_API_KEY = "test-key-not-a-real-credential";
+  globalThis.fetch = async (input, options) => {
+    assert.equal(input, "https://api.openai.com/v1/responses");
+    const payload = JSON.parse(String(options?.body));
+    assert.equal(payload.model, expectedModel);
+    assert.equal(payload.reasoning.effort, "low");
+    assert.equal(payload.store, false);
+    calls++;
+    return Response.json({ output_text: outputText });
+  };
+  const request = (appSlug: string, mode: "chat" | "text") => generateRoute(new Request("http://localhost/api/ai/generate", {
+    method: "POST", headers: { "Content-Type": "application/json", cookie: `showroom_access=${signSession(visitor, "access", 3600)}` },
+    body: JSON.stringify({ appSlug, mode, requestId: randomUUID(), values: { topic: "물의 상태", notes: "가상의 수업 예시" }, ...(mode === "chat" ? { messages: [{ role: "user", content: "물은 어떻게 변하나요?" }] } : {}) }),
+  }));
+  try {
+    delete process.env.OPENAI_TEXT_MODEL;
+    outputText = "물은 형태가 변할 수 있어요.";
+    const chat = await request("author-meet-chatbot", "chat");
+    assert.equal(chat.status, 200);
+    assert.equal((await chat.json()).message, outputText);
+    for (const legacy of ["gpt-5-mini", "gpt-5-mini-2025-08-07", "gpt-5-nano", "gpt-5-nano-2025-08-07"]) {
+      process.env.OPENAI_TEXT_MODEL = legacy;
+      outputText = JSON.stringify({ title: "물의 상태", lead: "물은 고체와 액체, 기체로 변할 수 있어요.", answerBlocks: [{ type: "paragraph", body: "가상의 설명" }] });
+      assert.equal((await request("concept-explainer", "text")).status, 200);
+    }
+    process.env.OPENAI_TEXT_MODEL = "gpt-6.1-terra";
+    expectedModel = "gpt-6.1-terra";
+    outputText = JSON.stringify({ title: "물의 상태", problems: [{ prompt: "얼음은 어떤 상태인가요?", answer: "고체" }] });
+    assert.equal((await request("ai-question-helper", "text")).status, 200);
+    assert.equal(calls, 6);
+  } finally {
+    globalThis.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;
+    if (oldModel === undefined) delete process.env.OPENAI_TEXT_MODEL; else process.env.OPENAI_TEXT_MODEL = oldModel;
+  }
+});

@@ -12,6 +12,12 @@ import { PICTUREBOOK_STYLES } from "@/data/image-styles";
 
 export const maxDuration = 180;
 
+// Keep stale production overrides working after the GPT-5 mini/nano retirement.
+function getTextModel() {
+  const configured = serverEnv("OPENAI_TEXT_MODEL")?.trim();
+  return !configured || /^gpt-5-(mini|nano)(-2025-08-07)?$/.test(configured) ? "gpt-6-luna" : configured;
+}
+
 const AI_TIMEOUT_MS = {
   authorChat: 60_000,
   text: 60_000,
@@ -101,10 +107,10 @@ async function generateAuthorChat(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: serverEnv("OPENAI_TEXT_MODEL") || "gpt-5-mini",
+      model: getTextModel(),
       store: false,
       max_output_tokens: 800,
-      reasoning: { effort: "minimal" },
+      reasoning: { effort: "low" },
       input: [
         {
           role: "user",
@@ -402,7 +408,7 @@ async function generateText(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: serverEnv("OPENAI_TEXT_MODEL") || "gpt-5-mini",
+      model: getTextModel(),
       store: false,
       max_output_tokens: 6000,
       ...(isQuestionHelper || isConceptExplainer ? { reasoning: { effort: "low" } } : {}),
